@@ -2376,7 +2376,8 @@ pub struct MemoryManager {
     /// Upstream Core::System&; runtime constructors keep the original owner.
     system: ruzu_core::core::SystemRef,
     /// Upstream MemoryManager::native_tiling; enabled per address space.
-    native_tiling: bool,
+    /// Atomic because CPU-read fault paths query it without the manager lock.
+    native_tiling: std::sync::atomic::AtomicBool,
     /// Upstream stores `MaxwellDeviceMemoryManager& memory` directly.
     /// Rust keeps the Host1x owner as an `Arc` while the broader owner graph is
     /// still shared through handles.
@@ -2454,7 +2455,7 @@ impl MemoryManager {
             inner,
             native_syncpoint_shim: AtomicU64::new(0),
             system,
-            native_tiling: false,
+            native_tiling: std::sync::atomic::AtomicBool::new(false),
             device_memory,
         }
     }
@@ -2465,10 +2466,10 @@ impl MemoryManager {
     }
 
     /// Upstream inline MemoryManager::EnableNativeTiling.
-    pub fn enable_native_tiling(&mut self) { self.native_tiling = true; }
+    pub fn enable_native_tiling(&mut self) { self.native_tiling.store(true, Ordering::Release); }
 
     /// Upstream inline MemoryManager::UsesNativeTiling.
-    pub fn uses_native_tiling(&self) -> bool { self.native_tiling }
+    pub fn uses_native_tiling(&self) -> bool { self.native_tiling.load(Ordering::Acquire) }
 
     /// Upstream: `MemoryManager::GetID()`.
     pub fn get_id(&self) -> usize {

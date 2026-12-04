@@ -260,7 +260,10 @@ struct GpuMemoryAccessAdapter {
 
 impl crate::buffer_cache::buffer_cache_base::GpuMemoryAccess for GpuMemoryAccessAdapter {
     fn uses_native_tiling(&self) -> bool {
-        self.mm.lock().uses_native_tiling()
+        // Read without the manager lock: this runs under the buffer-cache
+        // mutex on CPU-read faults, while the GPU thread may hold the manager
+        // lock and wait for that same mutex (lock-order inversion).
+        unsafe { (*self.mm.data_ptr()).uses_native_tiling() }
     }
     fn gpu_to_cpu_address(&self, gpu_addr: u64) -> Option<u64> {
         self.mm.lock().gpu_to_cpu_address(gpu_addr)

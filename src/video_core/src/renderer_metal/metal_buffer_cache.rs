@@ -293,6 +293,8 @@ impl base::BufferCacheParams for BufferCacheParams {
     const NEEDS_BIND_UNIFORM_INDEX: bool = false;
     const NEEDS_BIND_STORAGE_INDEX: bool = false;
     const USE_MEMORY_MAPS: bool = true;
+    // The Metal runtime has no read-download hooks yet.
+    const TAKES_READ_DOWNLOADS: bool = false;
     const SEPARATE_IMAGE_BUFFER_BINDINGS: bool = true;
     const USE_MEMORY_MAPS_FOR_UPLOADS: bool = true;
 }

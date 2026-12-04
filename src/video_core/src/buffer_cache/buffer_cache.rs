@@ -5295,7 +5295,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     ///
     /// Lichii `BufferCache<P>::DownloadMemoryForRead` (buffer_cache.h:574-591).
     pub fn download_memory_for_read(&mut self, device_addr: VAddr, size: u64) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             self.download_memory(device_addr, size);
             return;
         }
@@ -5341,7 +5341,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     /// submitted at once; an early one goes with the GPU thread's next
     /// submission.
     fn record_read_download(&mut self, ranges: &[(VAddr, u64)], early: bool) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             return;
         }
         let mut copies: SmallVec<[(BufferId, BufferCopy); 16]> = SmallVec::new();
@@ -5626,7 +5626,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     ///
     /// Lichii `BufferCache<P>::NoteWorkRecorded` (buffer_cache.h:890-904).
     pub fn note_work_recorded(&mut self, dispatch: bool) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             return;
         }
         if dispatch {
@@ -5656,7 +5656,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     ///
     /// Lichii `BufferCache<P>::NoteReadBack` (buffer_cache.h:906-938).
     fn note_read_back(&mut self, begin: VAddr, end: VAddr, gpu_modified: bool) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             return;
         }
         if !gpu_modified && self.read_back_pages.is_empty() {
@@ -5763,7 +5763,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     ///
     /// Lichii `BufferCache<P>::NoteReadBackWrite` (buffer_cache.h:963-993).
     fn note_read_back_write(&mut self, device_addr: VAddr, size: u64) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             return;
         }
         for report in &mut self.pending_reports {
@@ -5801,7 +5801,7 @@ impl<P: BufferCacheParams, DT: DeviceTracker> BufferCache<P, DT> {
     ///
     /// Lichii `BufferCache<P>::RecordEarlyDownloads` (buffer_cache.h:994-1012).
     fn record_early_downloads(&mut self) {
-        if P::IS_OPENGL || !P::USE_MEMORY_MAPS {
+        if P::IS_OPENGL || !P::USE_MEMORY_MAPS || !P::TAKES_READ_DOWNLOADS {
             return;
         }
         if self.early_pages.is_empty() {

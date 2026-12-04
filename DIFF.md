@@ -29891,3 +29891,20 @@ drawn black and appearing or vanishing from one frame to the next.
   registration order rather than the current channel first, then applies the
   current channel's host-slot changes before unregistering the buffer. No
   draw, buffer allocation, or channel switch occurs between those steps.
+
+## 2026-12-03 - src/video_core/src/{memory_manager.rs,buffer_cache/buffer_cache_base.rs,buffer_cache/buffer_cache.rs,renderer_metal/metal_buffer_cache.rs,renderer_metal/metal_rasterizer.rs,renderer_opengl/gl_rasterizer.rs} (Metal freeze and GPU-thread panic)
+
+- `MemoryManager::native_tiling` is an `AtomicBool`, and the Metal and OpenGL
+  `GpuMemoryAccessAdapter::uses_native_tiling` read it without the manager
+  mutex. Upstream has no such mutex. A guest CPU read (`OnCPURead` ->
+  `GetFlushArea`) asked for the flag under the buffer-cache mutex while the GPU
+  thread held the manager mutex across a Fermi2D software blit and waited for
+  that same buffer-cache mutex in `FlushRegion`: both threads blocked forever
+  (Mario Kart World on Metal, about 40 s after boot).
+- `BufferCacheParams::TAKES_READ_DOWNLOADS` (default `true`, `false` for Metal)
+  joins the `IS_OPENGL || !USE_MEMORY_MAPS` condition of the read-download and
+  early-download paths. Lichii implements `SubmitForHostRead`,
+  `QueueForHostRead` and `WaitForHostRead` on its Vulkan runtime alone; the
+  Metal runtime has none, so `record_early_downloads` reached the
+  `unreachable!` default from `tick_frame` and killed the GPU thread. Metal
+  keeps the synchronous `download_memory` path until those hooks are ported.

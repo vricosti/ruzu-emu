@@ -409,6 +409,11 @@ pub trait BufferCacheParams {
     const NEEDS_BIND_STORAGE_INDEX: bool;
     /// Whether memory-mapped uploads are used.
     const USE_MEMORY_MAPS: bool;
+    /// Whether the runtime implements the read-download hooks
+    /// (`submit_for_host_read`, `queue_for_host_read`, `wait_for_host_read`).
+    /// Rust extension: Lichii has them on its Vulkan runtime alone; a runtime
+    /// without them keeps the synchronous `download_memory` path.
+    const TAKES_READ_DOWNLOADS: bool = true;
     /// Whether image buffer bindings are separate from texture buffer bindings.
     const SEPARATE_IMAGE_BUFFER_BINDINGS: bool;
     /// Whether memory maps are used for uploads.
